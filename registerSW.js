@@ -1,1 +1,1 @@
-if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/Program%20Files/Git/framehouse-society/sw.js', { scope: '/Program%20Files/Git/framehouse-society/' })})}
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/framehouse-society/sw.js', { scope: '/framehouse-society/' })})}
