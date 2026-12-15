@@ -1,0 +1,1 @@
+Images des meubles du studio : une image par meuble, nommee comme son identifiant (voir docs/STUDIO-VISUELS.md).

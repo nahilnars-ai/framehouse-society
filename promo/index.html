@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Framehouse Society — vidéo promo</title>
+<style>html,body{margin:0;background:#000;height:100%;display:grid;place-items:center}canvas{height:100vh;width:auto;max-width:100vw}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// La vidéo promo de la bêta (1er décembre 2026), pensée pour TikTok (aussi Reels et Shorts) : 1080 × 1920, 23 secondes, une accroche dès la
+// première seconde, des scènes courtes, de gros textes dans la zone sûre (ni sous les boutons de droite ni sous la légende du bas), et une fin
+// qui renvoie au « lien en bio ». Ouvrir la page la joue en boucle ; window.recordPromo() l'enregistre en vidéo (tools/promo/record.mjs).
+const C = document.getElementById("c"), MAIN = C.getContext("2d"), W = 1080, H = 1920, A = "../assets/", GOLD = "#e6c36a", CREAM = "#efe3c6", RED = "#8a2433";
+const SAFE_L = 70, SAFE_R = 940;   // zone sûre TikTok : marge à gauche, et pas de texte sous la colonne de boutons à droite (x > ~960)
+const SRC = { rue: "plateau/decor/rue_neon.webp", plage: "plateau/decor/plage_coucher.webp", palais: "plateau/decor/palais_moghol.webp", studioRec: "plateau/decor/studio_enregistrement.webp",
+  fete: "plateau/decor/fete_foraine.webp", mercato: "hubs/recruter.webp", studio: "hubs/studio.webp", actrice: "plateau/crew/actrice_robe_rouge.webp", annonce: "mail/annonce.png" };
+const IMG = {}; const load = (k, u) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = u; IMG[k] = im; });
+const ready = Promise.all([...Object.entries(SRC).map(([k, u]) => load(k, A + u)), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => load("p" + i, "perso" + i + ".png"))]);
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)), lerp = (a, b, t) => a + (b - a) * t;
+let X = MAIN;   // le pinceau : il dessine sur le calque de la scène en cours
+function cover(im, zoom = 1, dx = 0, dy = 0, alpha = 1) { if (!im || !im.width) return; const s = Math.max(W / im.width, H / im.height) * zoom, w = im.width * s, h = im.height * s; X.imageSmoothingEnabled = false; X.globalAlpha = alpha; X.drawImage(im, (W - w) / 2 + dx, (H - h) / 2 + dy, w, h); X.globalAlpha = 1; }
+function shade(a = 0.6) { const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(14,8,10,${a})`); g.addColorStop(0.45, `rgba(14,8,10,${a * 0.35})`); g.addColorStop(1, `rgba(14,8,10,${Math.min(1, a * 1.4)})`); X.fillStyle = g; X.fillRect(0, 0, W, H); }
+function text(s, x, y, { size = 64, weight = "bold", color = CREAM, alpha = 1, serif = false, glow = 0 } = {}) {
+  if (alpha <= 0) return; X.save(); X.globalAlpha = Math.min(1, alpha); X.font = `${serif ? "italic " : weight + " "}${size}px ${serif ? "Georgia" : "Arial"}`; X.textAlign = "center"; X.fillStyle = color;
+  X.shadowColor = "rgba(0,0,0,.9)"; X.shadowBlur = 16 + glow; X.shadowOffsetY = 5; X.lineJoin = "round"; X.strokeStyle = "rgba(10,5,6,.85)"; X.lineWidth = size / 7;
+  String(s).split("\n").forEach((line, i) => { X.strokeText(line, x, y + i * size * 1.12); X.fillText(line, x, y + i * size * 1.12); }); X.restore(); }
+const CX = (SAFE_L + SAFE_R) / 2;   // le centre de la zone sûre
+function headline(a, b, s) { text(a, CX, 330, { size: 92, alpha: ease(s * 3) }); text(b, CX, 440, { size: 80, color: GOLD, serif: true, alpha: ease(s * 3 - 0.5) }); }
+function sprite(im, x, y, h, alpha = 1) { if (!im || !im.width || alpha <= 0) return; const s = h / im.height; X.imageSmoothingEnabled = false; X.globalAlpha = alpha; X.drawImage(im, x - im.width * s / 2, y - im.height * s, im.width * s, im.height * s); X.globalAlpha = 1; }
+
+// ── les scènes : [début, fin, dessin(s = secondes depuis le début de la scène, d = durée)]
+const SCENES = [
+  [0, 3.2, (s) => {   // l'accroche, tout de suite, puis le rideau s'ouvre sur le titre
+    X.fillStyle = "#0c0708"; X.fillRect(0, 0, W, H); cover(IMG.fete, 1.18 - 0.05 * s, 0, 0, 0.6); shade(0.8);
+    text("Et si TU dirigeais\nton propre studio\nde cinéma ?", CX, 560, { size: 96, alpha: 1 - ease((s - 1.6) / 0.4) });
+    const open = ease((s - 1.4) / 1.0), cw = (W / 2) * (1 - open);
+    if (s > 1.2) { text("Framehouse Society", CX, 900, { size: 92, serif: true, color: GOLD, glow: 20, alpha: ease((s - 1.9) / 0.5) }); text("le jeu de gestion de studio", CX, 1010, { size: 52, alpha: ease((s - 2.2) / 0.5) }); }
+    if (s > 1.2) for (const side of [0, 1]) { const x0 = side ? W - cw : 0, g = X.createLinearGradient(x0, 0, x0 + cw, 0); g.addColorStop(0, "#5a0f18"); g.addColorStop(0.5, "#a3202f"); g.addColorStop(1, "#4a0c14"); X.fillStyle = g; X.fillRect(x0, 0, cw, H); }
+  }],
+  [3.2, 7.0, (s) => {   // les films, carte par carte
+    cover(IMG.studioRec, 1.06 + 0.02 * s, -10 * s, 0); shade(0.8); headline("Monte tes films", "carte par carte", s);
+    [["GENRE", "Polar", IMG.rue], ["STAR", "Rose Vermeil", IMG.actrice], ["DÉCOR", "Bord de mer", IMG.plage], ["LIEU", "Le palais", IMG.palais]].forEach(([k, v, im], i) => {
+      const p = ease((s - 0.4 - i * 0.55) / 0.45); if (p <= 0) return;
+      const col = i % 2, row = (i / 2) | 0, tx = 300 + col * 450, ty = 800 + row * 520, x = lerp(CX, tx, p), y = lerp(H + 300, ty, p), rot = (1 - p) * (i % 2 ? 0.6 : -0.6) + (col ? 0.04 : -0.04);
+      X.save(); X.translate(x, y); X.rotate(rot); X.fillStyle = "#22161a"; X.strokeStyle = GOLD; X.lineWidth = 6; X.beginPath(); X.roundRect(-190, -230, 380, 460, 24); X.fill(); X.stroke();
+      if (im && im.width) { X.save(); X.beginPath(); X.roundRect(-166, -206, 332, 290, 14); X.clip(); const sc = (im === IMG.actrice ? Math.min : Math.max)(332 / im.width, 290 / im.height); X.imageSmoothingEnabled = false; X.drawImage(im, -im.width * sc / 2, -61 - im.height * sc / 2, im.width * sc, im.height * sc); X.restore(); }
+      X.textAlign = "center"; X.font = "bold 32px Arial"; X.fillStyle = "#b9a27a"; X.fillText(k, 0, 132); X.font = "italic 48px Georgia"; X.fillStyle = CREAM; X.fillText(v, 0, 192); X.restore(); });
+  }],
+  [7.0, 10.8, (s) => {   // le mercato aux enchères
+    cover(IMG.mercato, 1.12 + 0.02 * s); shade(0.75); headline("Arrache les stars", "aux enchères", s);
+    sprite(IMG.actrice, CX, 1150, 560, ease((s - 0.2) / 0.5));
+    const bid = Math.round(lerp(8000, 26000, ease((s - 0.6) / 2.0)) / 500) * 500;
+    X.fillStyle = "rgba(20,12,14,.88)"; X.beginPath(); X.roundRect(CX - 320, 1200, 640, 160, 30); X.fill(); X.strokeStyle = GOLD; X.lineWidth = 4; X.stroke();
+    text(`${bid.toLocaleString("fr-FR")} ✇`, CX, 1310, { size: 92, color: GOLD, serif: true });
+    if (s > 2.8) { const p = ease((s - 2.8) / 0.3); X.save(); X.translate(CX, 1470); X.rotate(-0.1); X.scale(lerp(2.4, 1, p), lerp(2.4, 1, p)); X.globalAlpha = p; X.strokeStyle = "#ff5a4a"; X.lineWidth = 10; X.strokeRect(-250, -76, 500, 124); X.font = "bold 92px Arial"; X.textAlign = "center"; X.fillStyle = "#ff5a4a"; X.fillText("ADJUGÉ !", 0, 30); X.restore(); }
+  }],
+  [10.8, 14.8, (s) => {   // la promotion qui se répand sur le monde
+    X.fillStyle = "#0b1218"; X.fillRect(0, 0, W, H); headline("Ta promo se répand", "sur le monde entier", s);
+    const conts = [[260, 760, 200, 140], [300, 1060, 110, 180], [520, 760, 90, 70], [560, 1000, 120, 190], [760, 790, 190, 140], [820, 1150, 90, 70]], paris = [515, 745], spread = ease((s - 0.4) / 2.8) * 780;
+    let lit = 0;
+    for (let i = 0; i < 900; i++) { const c = conts[i % 6], a = (i * 2.399963) % (Math.PI * 2), r = Math.sqrt(((i * 7919) % 997) / 997), x = c[0] + Math.cos(a) * c[2] * r, y = c[1] + Math.sin(a) * c[3] * r, d = Math.hypot(x - paris[0], y - paris[1]), on = d < spread;
+      if (on) lit++; X.fillStyle = on ? (d < spread * 0.55 ? "#3fae5a" : "#a6d06a") : "#2c3a44"; X.fillRect(Math.round(x / 7) * 7, Math.round(y / 7) * 7, 7, 7); }
+    X.strokeStyle = GOLD; X.lineWidth = 4; X.beginPath(); X.arc(paris[0], paris[1], 20 + 8 * Math.sin(s * 7), 0, 7); X.stroke();
+    text(`${Math.round(lit / 900 * 87)} pays conquis`, CX, 1380, { size: 84, color: GOLD, serif: true });
+    text("médias · festivals · bouche-à-oreille", CX, 1470, { size: 42, alpha: ease((s - 0.8) / 0.5) });
+  }],
+  [14.8, 18.6, (s) => {   // le studio et la bande de personnages
+    cover(IMG.studio, 1.14 - 0.02 * s); shade(0.65); headline("Ton studio", "ta bande, ton style", s);
+    for (let i = 0; i < 8; i++) { const p = ease((s - 0.2 - i * 0.12) / 0.4), col = i % 4, row = (i / 4) | 0, x = 175 + col * 205, y = 1000 + row * 400 - Math.abs(Math.sin(s * 6 + i)) * 12;
+      sprite(IMG["p" + (i + 1)], x, lerp(y + 160, y, p), 330, p); }
+  }],
+  [18.6, 23, (s) => {   // l'appel à l'action, qui boucle sur le début
+    cover(IMG.palais, 1.1 + 0.03 * s); X.fillStyle = "rgba(14,8,10,.6)"; X.fillRect(0, 0, W, H);
+    text("Framehouse Society", CX, 700, { size: 92, serif: true, color: GOLD, glow: 20, alpha: ease(s / 0.5) });
+    text("BÊTA FERMÉE", CX, 860, { size: 70, alpha: ease((s - 0.3) / 0.4) }); text("100 places seulement", CX, 970, { size: 76, color: GOLD, serif: true, alpha: ease((s - 0.6) / 0.4) });
+    text("Gratuit · sans pay-to-win", CX, 1090, { size: 46, alpha: ease((s - 0.9) / 0.4) });
+    const pa = ease((s - 1.2) / 0.35), pulse = 1 + 0.04 * Math.sin(s * 6);
+    if (pa > 0) { X.save(); X.globalAlpha = pa; X.translate(CX, 1290); X.scale(pulse, pulse); X.fillStyle = RED; X.beginPath(); X.roundRect(-330, -70, 660, 130, 65); X.fill(); X.strokeStyle = GOLD; X.lineWidth = 4; X.stroke(); X.font = "bold 58px Arial"; X.textAlign = "center"; X.fillStyle = "#fff"; X.fillText("Réserve ta place", 0, 18); X.restore(); }
+    text("👉 lien en bio", CX, 1460, { size: 60, alpha: ease((s - 1.6) / 0.4) });
+  }],
+];
+const TOTAL = 23, layer = document.createElement("canvas"); layer.width = W; layer.height = H; const LX = layer.getContext("2d");
+function frame(time) {
+  MAIN.fillStyle = "#000"; MAIN.fillRect(0, 0, W, H);
+  for (const [a, b, fn] of SCENES) {
+    if (time < a - 0.3 || time > b + 0.3) continue;
+    const fade = Math.min(a === 0 ? 1 : ease((time - a + 0.3) / 0.6), b === TOTAL ? 1 : ease((b - time + 0.3) / 0.6));
+    LX.setTransform(1, 0, 0, 1, 0, 0); LX.clearRect(0, 0, W, H); X = LX; fn(Math.max(0, time - a), b - a); X = MAIN;
+    MAIN.globalAlpha = fade; MAIN.drawImage(layer, 0, 0); MAIN.globalAlpha = 1;
+  }
+}
+let t0 = 0;
+function loop(now) { if (!t0) t0 = now; frame(((now - t0) / 1000) % TOTAL); if (!window.__recording) requestAnimationFrame(loop); }
+ready.then(() => { if (!location.search.includes("rec")) requestAnimationFrame(loop); else frame(0); });
+// l'enregistrement en vidéo (WebM), image par image à 30 images par seconde, renvoyé en base64
+window.recordPromo = async () => {
+  await ready; window.__recording = true;
+  const stream = C.captureStream(0), track = stream.getVideoTracks()[0], chunks = [];
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 }); rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.start(); const FPS = 30;
+  for (let f = 0; f <= TOTAL * FPS; f++) { frame(f / FPS); track.requestFrame(); await new Promise((r) => setTimeout(r, 1000 / FPS)); }
+  rec.stop(); await new Promise((r) => (rec.onstop = r));
+  const buf = await new Blob(chunks, { type: "video/webm" }).arrayBuffer(); let bin = ""; const u8 = new Uint8Array(buf);
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return { mime, size: u8.length, b64: btoa(bin) };
+};
+window.frameAt = (t) => { frame(t); return C.toDataURL("image/jpeg", 0.8); };   // pour vérifier une image précise
+</script>
+</body></html>
