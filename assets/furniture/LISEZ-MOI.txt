@@ -1,3 +1,5 @@
 Images des meubles du studio : une image par meuble, nommee comme son identifiant (voir docs/STUDIO-VISUELS.md).
 
 Meubles « th_* » et plusieurs dessins remplacés le 17 décembre 2026 : pack « Tiny House » de Pixel Salvaje (pixel-salvaje.itch.io), licence achetée ; chats : « IsoCat » du même auteur. Anciens dessins gardés dans assets-src/retires-tinyhouse.
+
+Meubles « n_* » (19 décembre 2026) : packs « Winter Holidays » de PtDesigns, licence CC0 (domaine public). Meubles « ta_* » : ThirdAngle, Isometric Movie Theater Starter Pack (gratuit, usage commercial permis, pas de redistribution du pack).
